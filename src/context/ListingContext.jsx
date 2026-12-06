@@ -56,6 +56,7 @@ const toAppListing = (l) => {
     evRange: d.evRange || '',
     chargingInfo: d.chargingInfo || '',
     batteryCondition: d.batteryCondition || '',
+    engine: d.engine || '',
     vin: d.vin || '',
     heardFrom: d.heardFrom || '',
     exchangeAvailable: !!d.exchangeAvailable,

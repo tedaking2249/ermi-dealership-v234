@@ -3,7 +3,7 @@ import api, { getErrorMessage } from '../../services/api';
 import './VehicleForm.css';
 
 const emptyForm = {
-  make: '', model: '', year: '', price: '', mileage: '',
+  make: '', model: '', year: '', price: '', mileage: '', engine: '',
   fuelType: 'Petrol or Diesel', transmission: 'Automatic', image: '', featured: false,
   vin: '', exchangeAvailable: false, exchangeCar: '',
 };
@@ -31,9 +31,15 @@ function VehicleForm({ initialData, onSubmit, onCancel }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
+  const isEV = form.fuelType === 'EV';
+
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
+    setForm((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value,
+      ...(name === 'fuelType' && value === 'EV' ? { engine: '' } : {}),
+    }));
   };
 
   const handlePhotoChange = (e) => {
@@ -99,6 +105,7 @@ function VehicleForm({ initialData, onSubmit, onCancel }) {
       year: Number(form.year),
       price: Number(form.price),
       mileage: Number(form.mileage) || 0,
+      engine: isEV ? '' : (form.engine || '').trim(),
       vin: (form.vin || '').trim(),
       exchangeAvailable: !!form.exchangeAvailable,
       exchangeCar: form.exchangeAvailable ? (form.exchangeCar || '').trim() : '',
@@ -128,6 +135,12 @@ function VehicleForm({ initialData, onSubmit, onCancel }) {
           Mileage (km, optional)
           <input type="number" name="mileage" value={form.mileage} onChange={handleChange} min="0" placeholder="e.g. 85000" />
         </label>
+        {!isEV && (
+          <label>
+            Engine
+            <input name="engine" value={form.engine || ''} onChange={handleChange} placeholder="e.g. 2.0L 4-cylinder petrol" maxLength={60} />
+          </label>
+        )}
         <label>
           Fuel Type
           <select name="fuelType" value={form.fuelType} onChange={handleChange}>

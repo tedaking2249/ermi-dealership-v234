@@ -108,6 +108,7 @@ function VehicleDetails() {
 
   const isUnavailable = vehicle.status === 'RESERVED' || vehicle.status === 'SOLD';
   const isStaff = user?.role === 'admin';
+  const isEV = /^(ev|electric)/i.test(String(vehicle.fuelType || '').trim());
 
   const hasPowertrain = [
     vehicle.hybridType,
@@ -215,6 +216,12 @@ function VehicleDetails() {
               <span className="spec-label">Transmission</span>
               <span className="spec-value">{vehicle.transmission}</span>
             </div>
+            {!isEV && vehicle.engine && (
+              <div className="spec-item">
+                <span className="spec-label">{t('details.engine')}</span>
+                <span className="spec-value">{vehicle.engine}</span>
+              </div>
+            )}
             <div className="spec-item">
               <span className="spec-label">Year</span>
               <span className="spec-value">{vehicle.year}</span>
@@ -273,6 +280,7 @@ function VehicleDetails() {
               ['Fuel Type', vehicle.fuelType],
               ['Body Type', vehicle.bodyType],
               ['Transmission', vehicle.transmission],
+              ...(!isEV && vehicle.engine ? [['Engine', vehicle.engine]] : []),
               ['Color', vehicle.color],
               [t('details.vin'), vehicle.vin],
               [t('details.exchange'), vehicle.exchangeAvailable ? (vehicle.exchangeCar ? `${t('details.exchangeYes')}: ${vehicle.exchangeCar}` : t('details.exchangeYes')) : ''],

@@ -20,7 +20,7 @@ const emptyForm = {
   make: '', model: '', year: '', mileage: '', price: '',
   bodyType: '', transmission: '',
   vin: '',
-  exchangeAvailable: false, exchangeCar: '', otherIssue: '',
+  engine: '', exchangeAvailable: false, exchangeCar: '', otherIssue: '',
   heardFrom: '', heardOther: '',
   hybridType: '', petrolRange: '', combinedRange: '',
   evRange: '', chargingInfo: '', batteryCondition: '',
@@ -145,6 +145,7 @@ function SellCar() {
       evRange: type === 'EV' || type === 'Hybrid' ? prev.evRange : '',
       chargingInfo: type === 'EV' || type === 'Hybrid' ? prev.chargingInfo : '',
       batteryCondition: type === 'EV' || type === 'Hybrid' ? prev.batteryCondition : '',
+      engine: type === 'EV' ? '' : prev.engine,
       majorIssues: type === 'EV' ? prev.majorIssues.filter((m) => m !== 'Engine fixed') : prev.majorIssues,
     }));
     setCustomMake('');
@@ -247,6 +248,7 @@ function SellCar() {
       ...form,
       make: form.make === 'Other' ? customMake.trim() : form.make,
       vin: form.vin.trim() || undefined,
+      engine: isEV ? undefined : (form.engine.trim() || undefined),
       exchangeAvailable: !!form.exchangeAvailable,
       exchangeCar: form.exchangeAvailable ? form.exchangeCar.trim() : undefined,
       majorIssues: form.majorIssues.map((m) => (m === 'Other' ? form.otherIssue.trim() : m)),
@@ -394,6 +396,12 @@ function SellCar() {
                     {TRANSMISSIONS.map((value) => <option key={value} value={value}>{translateOption(value)}</option>)}
                   </select>
                 </label>
+                {!isEV && (
+                  <label>
+                    {t('sell.engine')}
+                    <input name="engine" value={form.engine} onChange={handleChange} placeholder={t('sell.enginePlaceholder')} maxLength={60} autoComplete="off" />
+                  </label>
+                )}
                 <label>
                   <span>{t('sell.vin')} <span className="sell-optional">({t('sell.optional')})</span></span>
                   <input name="vin" value={form.vin} onChange={handleChange} placeholder={t('sell.vinPlaceholder')} maxLength={17} autoComplete="off" spellCheck={false} />

@@ -369,3 +369,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* no-zoom-on-focus: phones zoom into fields smaller than 16px and never zoom back out */
+@media (hover: none) and (pointer: coarse) {
+  .sell-page input,
+  .sell-page select,
+  .sell-page textarea {
+    font-size: 16px !important;
+  }
+}
