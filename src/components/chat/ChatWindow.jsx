@@ -144,7 +144,7 @@ function ChatWindow({ conversationId, conversationLabel, onBack, quickReplies = 
   const canSend = text.trim().length > 0;
 
   return (
-    <div className="chat-window tg-chat" ref={chatWindowRef}>
+    <div className="chat-window tg-chat">
       <div className="tg-chat-header">
         <button type="button" className="tg-back-btn" onClick={handleBack} aria-label="Back">
           <FiArrowLeft />
