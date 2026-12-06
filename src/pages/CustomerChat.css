@@ -194,6 +194,24 @@
   }
 }
 
+/* When chat is active on mobile: prevent page scrolling so only the canvas scrolls */
+@media (max-width: 768px) {
+  .tg-chat-active html,
+  .tg-chat-active body {
+    height: 100%;
+    overflow: hidden;
+    margin: 0;
+  }
+}
+
+.tg-chat-active .tg-chat-panel {
+  /* Keep the chat panel in normal flow but constrain page scrolling */
+}
+
+.tg-chat-active .tg-chat-canvas {
+  overscroll-behavior: contain;
+}
+
 
 .tg-avatar {
   width: 48px;

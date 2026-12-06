@@ -54,7 +54,7 @@ function CustomerChat() {
   };
 
   return (
-    <div className="tg-page customer-chat-page">
+    <div className={`tg-page customer-chat-page ${id ? 'tg-chat-active' : ''}`}>
       {chatError && <p className="chat-error-banner">{chatError}</p>}
 
       <div className="tg-layout">

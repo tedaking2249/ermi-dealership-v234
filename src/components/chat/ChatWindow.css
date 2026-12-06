@@ -138,6 +138,55 @@
   flex-direction: column;
   gap: 8px;
   background: var(--chat-bg);
+  overscroll-behavior: contain;
+}
+
+/* Mobile fixed chat layout: navbar stays at top, bottomnav at bottom,
+   chat panel fills the space between, only the canvas scrolls */
+@media (max-width: 768px) {
+  .chat-window.tg-chat {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .tg-chat-header {
+    position: sticky;
+    top: 0;
+    background: var(--pri);
+    z-index: 1;
+  }
+
+  .tg-vehicle-banner {
+    position: sticky;
+    top: 80px;
+    background: var(--white);
+    z-index: 1;
+  }
+
+  .tg-chat-canvas {
+    flex: 1;
+    overflow-y: auto;
+    /* The canvas fills the space between header/banner and input bar */
+    /* Height is managed by the flex layout below */
+  }
+
+  .tg-quick-replies {
+    flex-shrink: 0;
+    /* Positioned above the input bar */
+  }
+
+  .tg-input-bar {
+    flex-shrink: 0;
+    /* Fixed to bottom, above bottomnav */
+  }
 }
 
 .tg-chat-empty {
@@ -289,7 +338,7 @@
   border-radius: 999px;
   background: var(--soft);
   color: var(--ink);
-  font-size: 0.9rem;
+  font-size: 1rem;
   outline: none;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }

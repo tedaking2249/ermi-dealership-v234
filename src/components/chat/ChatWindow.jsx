@@ -54,6 +54,7 @@ function ChatWindow({ conversationId, conversationLabel, onBack, quickReplies = 
   const [deleting, setDeleting] = useState(false);
   const isStaff = user?.role === 'admin';
   const bottomRef = useRef(null);
+  const canvasRef = useRef(null);
   const inputRef = useRef(null);
 
   const conversation = conversations.find((c) => c.id === conversationId);
@@ -69,17 +70,24 @@ function ChatWindow({ conversationId, conversationLabel, onBack, quickReplies = 
     if (unread > 0) markRead(conversationId);
   }, [unread, conversationId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Auto-scroll to bottom when messages update, if user is near the bottom
   useEffect(() => {
-    if (bottomRef.current) {
-      bottomRef.current.scrollIntoView({ behavior: 'smooth' });
+    if (!canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const nearBottom = canvas.scrollHeight - canvas.scrollTop - canvas.clientHeight < 80;
+    if (nearBottom) {
+      canvas.scrollTop = canvas.scrollHeight;
     }
-    // Focus the input field after a short delay to allow DOM to render
+  }, [messages, conversationId]);
+
+  // Focus the input field after a short delay to allow DOM to render
+  useEffect(() => {
     if (inputRef.current) {
       setTimeout(() => {
         inputRef.current.focus();
       }, 100);
     }
-  }, [messages, conversationId]);
+  }, []);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -170,7 +178,7 @@ function ChatWindow({ conversationId, conversationLabel, onBack, quickReplies = 
           )}
         </div>
       )}
-      <div className="tg-chat-canvas">
+      <div className="tg-chat-canvas" ref={canvasRef}>
         {messages.length === 0 && (
           <div className="tg-chat-empty">
             <p>No messages yet. Say hello!</p>
