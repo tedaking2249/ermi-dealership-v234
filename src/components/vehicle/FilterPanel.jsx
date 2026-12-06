@@ -1,5 +1,6 @@
 import { VEHICLE_TYPES, TRANSMISSIONS } from '../../data/vehicleOptions';
 import { useLanguage } from '../../context/LanguageContext';
+import { formatNumber, sanitizeDigits } from '../../utils/formatNumber';
 import './FilterPanel.css';
 
 function FilterPanel({ filters, onChange, onClear }) {

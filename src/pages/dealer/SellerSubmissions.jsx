@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useListings } from '../../context/ListingContext';
 import api from '../../services/api';
+import { formatNumber } from '../../utils/formatNumber';
 import './SellerSubmissions.css';
 
 function SellerSubmissions() {
@@ -108,8 +109,8 @@ function SellerSubmissions() {
 
               <div className="submission-fields">
                 <div><span>Type</span><strong>{active.vehicleType}</strong></div>
-                <div><span>Price</span><strong>{Number(active.price).toLocaleString()} ETB</strong></div>
-                {Number(active.mileage) > 0 && <div><span>Mileage</span><strong>{Number(active.mileage).toLocaleString()} km</strong></div>}
+                <div><span>Price</span><strong>{formatNumber(active.price ?? 0)} ETB</strong></div>
+                {Number(active.mileage) > 0 && <div><span>Mileage</span><strong>{formatNumber(active.mileage)} km</strong></div>}
                 <div><span>Body Type</span><strong>{active.bodyType}</strong></div>
                 <div><span>Transmission</span><strong>{active.transmission}</strong></div>
                 {active.hybridType && <div><span>Hybrid Type</span><strong>{active.hybridType}</strong></div>}
@@ -126,8 +127,8 @@ function SellerSubmissions() {
                     <span>Commission offered</span>
                     <strong>
                       {active.commissionType === 'percent'
-                        ? `${active.commissionPercent}% (≈ ${Number(active.commissionAmount).toLocaleString()} ETB)`
-                        : `${Number(active.commissionAmount).toLocaleString()} ETB (${active.commissionPercent}%)`}
+                        ? `${active.commissionPercent}% (≈ ${formatNumber(active.commissionAmount)} ETB)`
+                        : `${formatNumber(active.commissionAmount)} ETB (${active.commissionPercent}%)`}
                     </strong>
                   </div>
                 )}

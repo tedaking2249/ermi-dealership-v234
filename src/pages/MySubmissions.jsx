@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useListings } from '../context/ListingContext';
 import { useLanguage } from '../context/LanguageContext';
+import { formatNumber } from '../utils/formatNumber';
 import './MySubmissions.css';
 
 const STATUS_LABELS = {
@@ -44,7 +45,7 @@ function MySubmissions() {
                 {l.year} {l.make} {l.model}
               </div>
               <div className="my-submission-meta">
-                {l.vehicleType || l.fuelType} · {Number(l.price).toLocaleString()} ETB
+                {l.vehicleType || l.fuelType} · {formatNumber(l.price ?? 0)} ETB
               </div>
               <span className={`my-submission-status ${l.status}`}>
                 {labels[l.status] || l.status}

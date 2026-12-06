@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useVehicles } from '../../context/VehicleContext';
 import VehicleForm from '../../components/dealer/VehicleForm';
+import { formatNumber } from '../../utils/formatNumber';
 import './DealerDashboard.css';
 
 function DealerDashboard() {
@@ -68,7 +69,7 @@ function DealerDashboard() {
           <span className="stat-label">Featured</span>
         </div>
         <div className="stat-card">
-          <span className="stat-value">ETB {avgPrice.toLocaleString()}</span>
+          <span className="stat-value">ETB {formatNumber(avgPrice)}</span>
           <span className="stat-label">Avg. Price</span>
         </div>
       </div>
@@ -107,8 +108,8 @@ function DealerDashboard() {
                 <tr key={vehicle.id}>
                   <td>{vehicle.make} {vehicle.model}</td>
                   <td>{vehicle.year}</td>
-                  <td>ETB {vehicle.price.toLocaleString()}</td>
-                  <td>{Number(vehicle.mileage) > 0 ? `${Number(vehicle.mileage).toLocaleString()} km` : ''}</td>
+                  <td>ETB {formatNumber(vehicle.price ?? 0)}</td>
+                  <td>{Number(vehicle.mileage) > 0 ? `${formatNumber(vehicle.mileage)} km` : ''}</td>
                   <td>{vehicle.featured ? 'Yes' : 'No'}</td>
                   <td className="dealer-table-actions">
                     {vehicle.status !== 'SOLD' && (

@@ -21,7 +21,7 @@ const PERIODS = [
 
 const REQUEST_STATUSES = ['PENDING', 'CONFIRMED', 'COMPLETED', 'DECLINED', 'CANCELLED'];
 
-const formatNumber = (n) => Number(n || 0).toLocaleString();
+const formatNumber = (n) => Number(n || 0).toLocaleString('en-US');
 const titleCase = (s) => s.charAt(0) + s.slice(1).toLowerCase();
 const sumOf = (rows, keys) => rows.reduce((sum, row) => sum + keys.reduce((s, k) => s + (row[k] || 0), 0), 0);
 

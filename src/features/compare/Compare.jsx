@@ -12,7 +12,7 @@ const str = (v, a, b) => String(pick(v, a) || (b ? pick(v, b) : '') || '').trim(
 const nameOf = (v) => [v.year, v.make, v.model].filter(Boolean).join(' ');
 const shortOf = (v) => [v.year, v.make].filter(Boolean).join(' ');
 const photoOf = (v) => v.image || v.photos?.[0] || '';
-const money = (n) => `${Number(n).toLocaleString()} ETB`;
+const money = (n) => `${Number(n || 0).toLocaleString('en-US')} ETB`;
 const tone = (s) => (s >= 75 ? 'good' : s >= 50 ? 'mid' : 'low');
 const isElectric = (v) => /^(ev|electric)/i.test(str(v, 'fuel', 'fuelType'));
 
@@ -94,7 +94,7 @@ export default function Compare() {
       <div className="cmpx-cars">
         {cars.map((v, i) => {
           const c = r?.cars?.[i];
-          const km = Number(v.mileage) > 0 ? `${Number(v.mileage).toLocaleString()} km` : '';
+          const km = Number(v.mileage) > 0 ? `${Number(v.mileage).toLocaleString('en-US')} km` : '';
           const chips = [v.year, km, str(v, 'fuel', 'fuelType'), str(v, 'transmission'), !isElectric(v) && str(v, 'engine')].filter(Boolean);
           const isBest = r && winner === i + 1;
           return (

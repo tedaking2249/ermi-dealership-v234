@@ -4,6 +4,7 @@ import { FaHeart, FaRegHeart } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
 import { useFavorites } from '../../context/FavoritesContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { formatNumber } from '../../utils/formatNumber';
 import './VehicleCard.css';
 
 function VehicleCard({ vehicle }) {
@@ -54,9 +55,9 @@ function VehicleCard({ vehicle }) {
       </div>
       <div className="vehicle-card-body">
         <h3>{vehicle.year} {vehicle.make} {vehicle.model}</h3>
-        <p className="vehicle-card-price">ETB {vehicle.price.toLocaleString()}</p>
+        <p className="vehicle-card-price">ETB {formatNumber(vehicle.price ?? 0)}</p>
         <div className="vehicle-card-specs">
-          {Number(vehicle.mileage) > 0 && <span>{vehicle.mileage.toLocaleString()} km</span>}
+          {Number(vehicle.mileage) > 0 && <span>{formatNumber(vehicle.mileage)} km</span>}
           <span>&bull;</span>
           <span>{vehicle.fuelType}</span>
           <span>&bull;</span>

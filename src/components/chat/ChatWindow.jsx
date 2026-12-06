@@ -62,7 +62,7 @@ function ChatWindow({ conversationId, conversationLabel, onBack, quickReplies = 
   const vehicleTitle = vehicle
     ? `${vehicle.year} ${vehicle.make} ${vehicle.model}`
     : conversation?.vehicleName || '';
-  const vehiclePrice = vehicle ? `ETB ${Number(vehicle.price).toLocaleString()}` : '';
+  const vehiclePrice = vehicle ? `ETB ${Number(vehicle.price ?? 0).toLocaleString('en-US')}` : '';
   const vehicleImage = vehicle?.image || vehicle?.photos?.[0] || '';
 
   useEffect(() => {

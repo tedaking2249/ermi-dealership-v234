@@ -62,7 +62,7 @@ export default function CarRequests() {
                     <td style={cell}>{new Date(r.createdAt).toLocaleDateString()}</td>
                     <td style={cell}><b>{r.name}</b><br />{r.phone}</td>
                     <td style={cell}>{r.make} {r.model} {r.year || ''}<br /><small>{r.intention}</small></td>
-                    <td style={cell}>{r.budget ? Number(r.budget).toLocaleString() : '—'}</td>
+                    <td style={cell}>{r.budget ? Number(r.budget).toLocaleString('en-US') : '—'}</td>
                     <td style={cell} onClick={(e) => e.stopPropagation()}>
                       {r.contactMethod === 'WhatsApp'
                         ? <a href={`https://wa.me/${digits(r.phone)}`} target="_blank" rel="noreferrer">WhatsApp</a>
@@ -81,7 +81,7 @@ export default function CarRequests() {
                     <tr><td colSpan={7} style={{ ...cell, background: 'rgba(128,128,128,.08)' }}>
                       <div>Pay: {r.payment} · Transmission: {r.transmission || '—'} · Fuel: {r.fuel || '—'} · Body: {r.body || '—'}</div>
                       <div>Matters: {(r.priorities || []).join(', ') || '—'}</div>
-                      <div>Commission: {r.commissionType === 'PERCENT' ? '2% of car price' : r.commissionAmount ? `${Number(r.commissionAmount).toLocaleString()} ETB` : '-'}</div>
+                      <div>Commission: {r.commissionType === 'PERCENT' ? '2% of car price' : r.commissionAmount ? `${Number(r.commissionAmount).toLocaleString('en-US')} ETB` : '-'}</div>
                       <div>Broker experience: {r.brokerExperience || '—'} {r.brokerFeedback ? `· "${r.brokerFeedback}"` : ''}</div>
                       <div>Heard via: {r.source || '—'} · Language: {r.lang}</div>
                       <div>Wants improved: {(r.improvements || []).join(', ') || '—'}</div>

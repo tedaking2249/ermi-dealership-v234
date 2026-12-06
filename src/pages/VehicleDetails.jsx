@@ -6,6 +6,7 @@ import { useVehicles } from '../context/VehicleContext';
 import { useAuth } from '../context/AuthContext';
 import { useChat } from '../context/ChatContext';
 import { useLanguage } from '../context/LanguageContext';
+import { formatNumber } from '../utils/formatNumber';
 import VehicleRequestForm from '../components/vehicle/VehicleRequestForm';
 import PhotoSlider from '../components/vehicle/PhotoSlider';
 import './VehicleDetails.css';
@@ -193,7 +194,7 @@ function VehicleDetails() {
           {vehicle.status === 'SOLD' && (
             <span className="vd-sold-out">{t('details.sold')}</span>
           )}
-          <p className="vehicle-details-price">ETB {vehicle.price.toLocaleString()}</p>
+          <p className="vehicle-details-price">ETB {formatNumber(vehicle.price ?? 0)}</p>
           {vehicle.exchangeAvailable && (
             <p className="vd-note" style={{ background: 'var(--color-primary-light, #eaf1ff)', borderRadius: 10, padding: '8px 12px' }}>
               <strong>{t('details.exchangeYes')}</strong>
@@ -205,7 +206,7 @@ function VehicleDetails() {
             {Number(vehicle.mileage) > 0 && (
               <div className="spec-item">
                 <span className="spec-label">Mileage</span>
-                <span className="spec-value">{`${Number(vehicle.mileage).toLocaleString()} km`}</span>
+                <span className="spec-value">{`${formatNumber(vehicle.mileage)} km`}</span>
               </div>
             )}
             <div className="spec-item">
@@ -276,7 +277,7 @@ function VehicleDetails() {
               ['Make', vehicle.make],
               ['Model', vehicle.model],
               ['Year', vehicle.year],
-              ...(Number(vehicle.mileage) > 0 ? [['Mileage', `${Number(vehicle.mileage).toLocaleString()} km`]] : []),
+              ...(Number(vehicle.mileage) > 0 ? [['Mileage', `${formatNumber(vehicle.mileage)} km`]] : []),
               ['Fuel Type', vehicle.fuelType],
               ['Body Type', vehicle.bodyType],
               ['Transmission', vehicle.transmission],

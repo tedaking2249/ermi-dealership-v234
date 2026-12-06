@@ -133,7 +133,7 @@ function RequestCard({ request: r, onStatus }) {
           </h3>
           {car && (
             <span className="request-car-meta">
-              ${Number(car.price).toLocaleString()} ·{' '}
+              ${Number(car.price).toLocaleString('en-US')} ·{' '}
               <span className={`request-car-status ${String(car.status).toLowerCase()}`}>
                 {CAR_STATUS_LABELS[car.status] || car.status}
               </span>
