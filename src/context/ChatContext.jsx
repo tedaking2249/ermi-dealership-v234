@@ -213,6 +213,45 @@ export function ChatProvider({ children }) {
       return false;
     }
   };
+  // A photo or file is uploaded first. This only saves its link in the chat.
+  const sendAttachmentMessage = async (conversationId, attachment) => {
+    if (!attachment) return false;
+    if (!attachment.url) return false;
+    const isImage = attachment.kind === 'image';
+    const name = attachment.name ? attachment.name : '';
+
+    try {
+      await addDoc(collection(db, 'conversations', conversationId, 'messages'), {
+        senderId: String(userId),
+        senderName: user.name,
+        senderRole: user.role,
+        type: isImage ? 'image' : 'file',
+        text: '',
+        imageUrl: isImage ? attachment.url : '',
+        fileUrl: isImage ? '' : attachment.url,
+        fileName: name,
+        fileSize: Number(attachment.size) ? Number(attachment.size) : 0,
+        createdAt: serverTimestamp(),
+      });
+
+      await setDoc(
+        doc(db, 'conversations', conversationId),
+        {
+          lastMessage: isImage ? 'Photo' : 'File: ' + name,
+          lastMessageAt: serverTimestamp(),
+          lastSenderRole: user.role,
+          [isStaff ? 'unreadBuyer' : 'unreadDealer']: increment(1),
+        },
+        { merge: true }
+      );
+      return true;
+    } catch (err) {
+      console.error('Could not send attachment:', err);
+      setChatError(describeError(err));
+      return false;
+    }
+  };
+
   // Called when I open a conversation: my unread counter goes back to zero
   const markRead = async (conversationId) => {
     try {
@@ -247,6 +286,7 @@ export function ChatProvider({ children }) {
         unreadOf,
         getOrCreateConversation,
         sendVoiceMessage,
+        sendAttachmentMessage,
         sendMessage,
         markRead,
         deleteMessage,

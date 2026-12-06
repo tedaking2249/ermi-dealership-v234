@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, Link } from 'react-router-dom';
-import { FiArrowLeft, FiMoreVertical, FiPaperclip, FiSend } from 'react-icons/fi';
+import { FiArrowLeft, FiMoreVertical, FiPaperclip, FiSend, FiImage, FiFile } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 import { useChat } from '../../context/ChatContext';
 import { useVehicles } from '../../context/VehicleContext';
@@ -10,6 +10,10 @@ import VoiceInput from './VoiceInput';
 import VoiceMessage from './VoiceMessage';
 import { uploadVoice } from '../../services/voice';
 import { getErrorMessage } from '../../services/api';
+import {
+  MAX_FILE_BYTES, PHOTO_TYPES, FILE_TYPES,
+  shrinkImage, uploadChatImage, uploadChatFile, formatFileSize,
+} from '../../services/chatAttachments';
 import './ChatWindow.css';
 
 const QUICK_REPLIES = ['Is it still available?', 'Test drive?', 'Final price?'];
@@ -74,13 +78,18 @@ function measureSiteBars() {
 
 function ChatWindow({ conversationId, conversationLabel, onBack }) {
   const { user } = useAuth();
-  const { conversations, sendMessage, sendVoiceMessage, markRead, unreadOf } = useChat();
+  const { conversations, sendMessage, sendVoiceMessage, sendAttachmentMessage, markRead, unreadOf } = useChat();
   const { vehicles } = useVehicles();
   const messages = useMessages(conversationId);
   const navigate = useNavigate();
   const [text, setText] = useState('');
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [voiceError, setVoiceError] = useState('');
+  const [attachBusy, setAttachBusy] = useState(false);
+  const [attachError, setAttachError] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const photoInputRef = useRef(null);
+  const fileInputRef = useRef(null);
   const [phone, setPhone] = useState(() => window.matchMedia(PHONE_QUERY).matches);
   const canvasRef = useRef(null);
   const stickToBottom = useRef(true);
@@ -200,6 +209,72 @@ function ChatWindow({ conversationId, conversationLabel, onBack }) {
     }
   };
 
+  const keepBottom = () => {
+    const el = canvasRef.current;
+    if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
+  };
+
+  const sendAttachment = async (file, kind) => {
+    setAttachError('');
+    setAttachBusy(true);
+    try {
+      let attachment;
+      if (kind === 'image') {
+        const small = await shrinkImage(file);
+        if (small.size > MAX_FILE_BYTES) throw new Error('This photo is too large. Please pick a smaller one.');
+        const up = await uploadChatImage(small);
+        attachment = { kind: 'image', url: up.url, name: file.name, size: small.size, width: up.width, height: up.height };
+      } else {
+        if (file.size > MAX_FILE_BYTES) throw new Error('The file must be 4 MB or smaller.');
+        const up = await uploadChatFile(file);
+        attachment = { kind: 'file', url: up.url, name: up.name ? up.name : file.name, size: up.size ? up.size : file.size };
+      }
+      const saved = await sendAttachmentMessage(conversationId, attachment);
+      if (!saved) setAttachError('It was uploaded but could not be sent. Please try again.');
+    } catch (err) {
+      setAttachError(getErrorMessage(err, 'Could not send the attachment. Please try again.'));
+    } finally {
+      setAttachBusy(false);
+    }
+  };
+
+  const handlePick = (e, kind) => {
+    const file = e.target.files ? e.target.files[0] : null;
+    e.target.value = '';
+    setMenuOpen(false);
+    if (file) sendAttachment(file, kind);
+  };
+
+  const renderBody = (msg) => {
+    if (msg.type === 'voice') {
+      return <VoiceMessage url={msg.audioUrl} duration={msg.duration} />;
+    }
+    if (msg.type === 'image') {
+      return (
+        <a href={msg.imageUrl} target="_blank" rel="noopener noreferrer" className="tg-attach-image-link">
+          <img
+            src={msg.imageUrl}
+            alt={msg.fileName ? msg.fileName : 'Photo'}
+            className="tg-attach-image"
+            onLoad={keepBottom}
+          />
+        </a>
+      );
+    }
+    if (msg.type === 'file') {
+      return (
+        <a href={msg.fileUrl} target="_blank" rel="noopener noreferrer" className="tg-attach-file">
+          <FiFile />
+          <span className="tg-attach-file-info">
+            <strong>{msg.fileName ? msg.fileName : 'File'}</strong>
+            <small>{formatFileSize(msg.fileSize)}</small>
+          </span>
+        </a>
+      );
+    }
+    return <p className="tg-bubble-text">{msg.text}</p>;
+  };
+
   const handleQuickReply = (reply) => {
     setText(reply);
   };
@@ -263,11 +338,7 @@ function ChatWindow({ conversationId, conversationLabel, onBack }) {
               <div className={'tg-bubble-row ' + (own ? 'own' : 'other')}>
                 <div className={'tg-bubble ' + (own ? 'own' : 'other')}>
                   {!own && <span className="tg-bubble-sender">{msg.senderName}</span>}
-                  {msg.type === 'voice' ? (
-                    <VoiceMessage url={msg.audioUrl} duration={msg.duration} />
-                  ) : (
-                    <p className="tg-bubble-text">{msg.text}</p>
-                  )}
+                  {renderBody(msg)}
                   <span className="tg-bubble-meta">
                     {formatTime(msg.createdAt)}
                     {own && <span className="tg-read-tick">{'\u2713\u2713'}</span>}
@@ -281,6 +352,8 @@ function ChatWindow({ conversationId, conversationLabel, onBack }) {
 
       {voiceBusy && <p className="voice-status">Sending voice message...</p>}
       {voiceError && <p className="voice-error" role="alert">{voiceError}</p>}
+      {attachBusy && <p className="voice-status">Sending attachment...</p>}
+      {attachError && <p className="voice-error" role="alert">{attachError}</p>}
 
       <div className="tg-quick-replies">
         {QUICK_REPLIES.map((reply) => (
@@ -297,9 +370,40 @@ function ChatWindow({ conversationId, conversationLabel, onBack }) {
 
       <form className="tg-input-bar" onSubmit={handleSubmit}>
         <VoiceInput hidden={canSend} disabled={voiceBusy} onSend={handleVoice} onError={setVoiceError} />
-        <button type="button" className="tg-attach-btn" aria-label="Attach file">
+        <button
+          type="button"
+          className="tg-attach-btn"
+          aria-label="Attach file or photo"
+          aria-expanded={menuOpen}
+          disabled={attachBusy}
+          onClick={() => setMenuOpen(!menuOpen)}
+        >
           <FiPaperclip />
         </button>
+        {menuOpen && (
+          <div className="tg-attach-menu" role="menu">
+            <button type="button" role="menuitem" onClick={() => photoInputRef.current && photoInputRef.current.click()}>
+              <FiImage /> Photo
+            </button>
+            <button type="button" role="menuitem" onClick={() => fileInputRef.current && fileInputRef.current.click()}>
+              <FiFile /> File
+            </button>
+          </div>
+        )}
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept={PHOTO_TYPES}
+          style={{ display: 'none' }}
+          onChange={(e) => handlePick(e, 'image')}
+        />
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={FILE_TYPES}
+          style={{ display: 'none' }}
+          onChange={(e) => handlePick(e, 'file')}
+        />
         <input
           type="text"
           value={text}
