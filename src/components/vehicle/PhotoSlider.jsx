@@ -9,6 +9,8 @@ function Track({ photos, index, onIndexChange, alt, onTap, imgClass }) {
   const ref = useRef(null);
   const reported = useRef(index);
   const timer = useRef(null);
+  const drag = useRef(null);
+  const justDragged = useRef(false);
 
   // Start on the right photo without animating
   useLayoutEffect(() => {
@@ -41,8 +43,48 @@ function Track({ photos, index, onIndexChange, alt, onTap, imgClass }) {
     }, 90);
   };
 
+  // Phones swipe natively. A mouse can drag the photos too.
+  const onPointerDown = (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0 || !ref.current) return;
+    drag.current = { x: e.clientX, left: ref.current.scrollLeft, moved: false };
+    ref.current.classList.add('ps-dragging');
+  };
+  const onPointerMove = (e) => {
+    const d = drag.current;
+    if (!d || !ref.current) return;
+    const dx = e.clientX - d.x;
+    if (Math.abs(dx) > 5) d.moved = true;
+    ref.current.scrollLeft = d.left - dx;
+  };
+  const endDrag = () => {
+    const d = drag.current;
+    const el = ref.current;
+    if (!d || !el) return;
+    drag.current = null;
+    el.classList.remove('ps-dragging');
+    if (d.moved) {
+      const i = Math.max(0, Math.min(photos.length - 1, Math.round(el.scrollLeft / el.clientWidth)));
+      el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' });
+      justDragged.current = true;
+      setTimeout(() => { justDragged.current = false; }, 0);
+    }
+  };
+  const handleTap = () => {
+    if (justDragged.current) return;
+    onTap();
+  };
+
   return (
-    <div className="ps-track" ref={ref} onScroll={handleScroll}>
+    <div
+      className="ps-track"
+      ref={ref}
+      onScroll={handleScroll}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerLeave={endDrag}
+      onPointerCancel={endDrag}
+    >
       {photos.map((src, i) => (
         <img
           key={`${src}-${i}`}
@@ -51,7 +93,7 @@ function Track({ photos, index, onIndexChange, alt, onTap, imgClass }) {
           className={imgClass}
           draggable={false}
           loading={i === index ? 'eager' : 'lazy'}
-          onClick={onTap}
+          onClick={handleTap}
         />
       ))}
     </div>
@@ -110,8 +152,12 @@ function Viewer({ photos, index, onIndexChange, alt, onClose }) {
   );
 }
 
-function PhotoSlider({ photos, index, onIndexChange, alt }) {
-  const [open, setOpen] = useState(false);
+function PhotoSlider({ photos, index, onIndexChange, alt, open: openProp, onOpenChange }) {
+  const [openInner, setOpenInner] = useState(false);
+  // The page can open the large view too (for example from the thumbnails)
+  const controlled = openProp !== undefined && typeof onOpenChange === 'function';
+  const open = controlled ? openProp : openInner;
+  const setOpen = controlled ? onOpenChange : setOpenInner;
   const many = photos.length > 1;
   const go = (step) => onIndexChange((index + step + photos.length) % photos.length);
 

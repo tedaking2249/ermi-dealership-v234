@@ -41,6 +41,7 @@ function VehicleDetails() {
   const [chatError, setChatError] = useState('');
   const [activeAction, setActiveAction] = useState(null);
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [viewerOpen, setViewerOpen] = useState(false);
 
   useEffect(() => {
     if (activeAction) {
@@ -156,6 +157,8 @@ function VehicleDetails() {
               photos={photos}
               index={Math.min(photoIndex, photos.length - 1)}
               onIndexChange={setPhotoIndex}
+              open={viewerOpen}
+              onOpenChange={setViewerOpen}
               alt={`${vehicle.make} ${vehicle.model}`}
             />
           ) : (
@@ -169,7 +172,7 @@ function VehicleDetails() {
                   type="button"
                   key={`${src}-${i}`}
                   className={`vd-thumb ${i === photoIndex ? 'active' : ''}`}
-                  onClick={() => setPhotoIndex(i)}
+                  onClick={() => { setPhotoIndex(i); setViewerOpen(true); }}
                   aria-label={`Show photo ${i + 1}`}
                 >
                   <img src={src} alt="" />

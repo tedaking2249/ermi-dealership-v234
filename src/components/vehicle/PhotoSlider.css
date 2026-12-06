@@ -12,9 +12,16 @@
   scrollbar-width: none;
 }
 .ps-track::-webkit-scrollbar { display: none; }
-.ps-slide {
+.ps-track.ps-dragging { scroll-snap-type: none; cursor: grabbing; }
+.ps-track.ps-dragging img { cursor: grabbing; }
+.ps-main .ps-slide {
   flex: 0 0 100%;
+  width: 100%;
+  max-width: 100%;
   min-width: 0;
+  display: block;
+  position: static;
+  transform: none;
   scroll-snap-align: center;
   scroll-snap-stop: always;
   cursor: zoom-in;
