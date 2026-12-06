@@ -46,17 +46,19 @@ function FilterPanel({ filters, onChange, onClear }) {
         <h4>{t('filters.price')}</h4>
         <div className="filter-range">
           <input
-            type="number"
+            type="text"
+            inputMode="numeric"
             placeholder={t('filters.min')}
-            value={filters.minPrice || ''}
-            onChange={(e) => handleInputChange('minPrice', e.target.value)}
+            value={formatNumber(filters.minPrice)}
+            onChange={(e) => handleInputChange('minPrice', sanitizeDigits(e.target.value))}
           />
           <span>–</span>
           <input
-            type="number"
+            type="text"
+            inputMode="numeric"
             placeholder={t('filters.max')}
-            value={filters.maxPrice || ''}
-            onChange={(e) => handleInputChange('maxPrice', e.target.value)}
+            value={formatNumber(filters.maxPrice)}
+            onChange={(e) => handleInputChange('maxPrice', sanitizeDigits(e.target.value))}
           />
         </div>
       </div>
