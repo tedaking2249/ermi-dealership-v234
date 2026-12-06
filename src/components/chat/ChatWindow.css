@@ -429,3 +429,38 @@
 .tg-confirm-cancel { border: 1px solid var(--ln, #cbd5e1); background: var(--white, #fff); color: var(--ink, #0f2a5c); }
 .tg-confirm-delete { border: none; background: #dc2626; color: #fff; }
 .tg-confirm-actions button:disabled { opacity: 0.6; cursor: default; }
+
+
+/* chat-rebuild: on phones the chat sits between the site navbar and the bottom nav; only the messages scroll */
+@media (max-width: 768px) {
+  .chat-window.tg-chat {
+    position: fixed !important;
+    top: var(--chat-top, 56px) !important;
+    bottom: var(--chat-bottom, 60px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    z-index: 10;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    background: #fff;
+  }
+  html[data-chat-kb] .chat-window.tg-chat { z-index: 100000; }
+  .chat-window.tg-chat > * { flex: 0 0 auto; }
+  .chat-window.tg-chat > .tg-chat-canvas {
+    flex: 1 1 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .chat-window.tg-chat .tg-input-bar input[type="text"] { font-size: 16px; }
+}
