@@ -3,16 +3,16 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 0;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .tg-layout {
   display: grid;
   grid-template-columns: 360px 1fr;
-  height: 100%;
+  min-height: 100%;
   background: var(--color-surface, var(--white));
   border-radius: var(--border-radius-lg, 12px);
-  overflow: hidden;
+  overflow: auto;
   box-shadow: var(--shadow-sm, 0 1px 3px rgba(15, 42, 92, 0.08));
 }
 
