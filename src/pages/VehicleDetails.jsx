@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useChat } from '../context/ChatContext';
 import { useLanguage } from '../context/LanguageContext';
 import VehicleRequestForm from '../components/vehicle/VehicleRequestForm';
+import PhotoSlider from '../components/vehicle/PhotoSlider';
 import './VehicleDetails.css';
 import './VehicleDetailsExtra.css';
 
@@ -150,8 +151,13 @@ function VehicleDetails() {
     <div className="vd-page">
       <div className="vehicle-details">
         <div className="vehicle-details-image vd-gallery">
-          {mainPhoto ? (
-            <img src={mainPhoto} alt={`${vehicle.make} ${vehicle.model}`} />
+          {photos.length > 0 ? (
+            <PhotoSlider
+              photos={photos}
+              index={Math.min(photoIndex, photos.length - 1)}
+              onIndexChange={setPhotoIndex}
+              alt={`${vehicle.make} ${vehicle.model}`}
+            />
           ) : (
             <div className="vd-no-photo">No photo available</div>
           )}
