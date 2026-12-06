@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import api, { getErrorMessage } from '../../services/api';
+import { formatNumber, sanitizeDigits } from '../../utils/formatNumber';
 import './VehicleForm.css';
 
 const emptyForm = {
@@ -37,7 +38,12 @@ function VehicleForm({ initialData, onSubmit, onCancel }) {
     const { name, value, type, checked } = e.target;
     setForm((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value,
+      [name]:
+        type === 'checkbox'
+          ? checked
+          : name === 'price' || name === 'mileage'
+            ? sanitizeDigits(value)
+            : value,
       ...(name === 'fuelType' && value === 'EV' ? { engine: '' } : {}),
     }));
   };
@@ -129,11 +135,11 @@ function VehicleForm({ initialData, onSubmit, onCancel }) {
         </label>
         <label>
           Price (ETB)
-          <input type="number" name="price" value={form.price} onChange={handleChange} required />
+          <input type="text" inputMode="numeric" name="price" value={formatNumber(form.price)} onChange={handleChange} placeholder="e.g. 1,500,000" required />
         </label>
         <label>
           Mileage (km, optional)
-          <input type="number" name="mileage" value={form.mileage} onChange={handleChange} min="0" placeholder="e.g. 85000" />
+          <input type="text" inputMode="numeric" name="mileage" value={formatNumber(form.mileage)} onChange={handleChange} placeholder="e.g. 85,000" />
         </label>
         {!isEV && (
           <label>

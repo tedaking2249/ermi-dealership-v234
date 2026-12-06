@@ -8,6 +8,7 @@ import { useListings } from '../context/ListingContext';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { isValidEthiopianPhone, sanitizePhoneInput } from '../utils/phoneValidation';
+import { formatNumber, sanitizeDigits } from '../utils/formatNumber';
 import {
   VEHICLE_TYPES, BODY_TYPES, TRANSMISSIONS,
   HYBRID_TYPES, FEATURE_OPTIONS, MAJOR_ISSUE_OPTIONS,
@@ -132,7 +133,14 @@ function SellCar() {
     const { name, value } = e.target;
     setForm((prev) => ({
       ...prev,
-      [name]: name === 'sellerPhone' ? sanitizePhoneInput(value) : name === 'vin' ? value.toUpperCase().replace(/[^A-Z0-9]/g, '') : value,
+      [name]:
+        name === 'sellerPhone'
+          ? sanitizePhoneInput(value)
+          : name === 'vin'
+            ? value.toUpperCase().replace(/[^A-Z0-9]/g, '')
+            : name === 'price' || name === 'mileage'
+              ? sanitizeDigits(value)
+              : value,
     }));
   };
 
@@ -376,11 +384,11 @@ function SellCar() {
                 </label>
                 <label>
                   {t('sell.mileage')}
-                  <input type="number" name="mileage" value={form.mileage} onChange={handleChange} placeholder={t('sell.mileagePlaceholder')} min="0" />
+                  <input type="text" inputMode="numeric" name="mileage" value={formatNumber(form.mileage)} onChange={handleChange} placeholder={t('sell.mileagePlaceholder')} />
                 </label>
                 <label>
                   {t('sell.price')}
-                  <input type="number" name="price" value={form.price} onChange={handleChange} placeholder={t('sell.pricePlaceholder')} required />
+                  <input type="text" inputMode="numeric" name="price" value={formatNumber(form.price)} onChange={handleChange} placeholder={t('sell.pricePlaceholder')} required />
                 </label>
                 <label>
                   {t('sell.bodyType')}
