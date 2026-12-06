@@ -9,7 +9,7 @@ const USER_KEY = 'ermi_user';
 const toAppUser = (apiUser) => ({
   id: apiUser.id,
   name: apiUser.name,
-  email: apiUser.email,
+  email: apiUser.email && !String(apiUser.email).endsWith('@phone.ermi.invalid') ? apiUser.email : '',
   phone: apiUser.phone,
   role: apiUser.role === 'BUYER' ? 'customer' : 'admin',
   apiRole: apiUser.role,

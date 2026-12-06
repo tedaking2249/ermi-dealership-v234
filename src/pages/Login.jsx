@@ -9,6 +9,13 @@ import './PasswordReset.css';
 
 const emptyForm = { name: '', email: '', password: '', phone: '' };
 
+// Phone-first accounts: the server still stores an email, so when the person leaves email blank
+// we keep a private placeholder built from the phone number. It is never shown in the app.
+const PHONE_EMAIL_DOMAIN = 'phone.ermi.invalid';
+const phoneToEmail = (phone) => 'p' + phone + '@' + PHONE_EMAIL_DOMAIN;
+const PHONE_RE = /^(09|07)\d{8}$/;
+
+
 function Login() {
   const { login, register } = useAuth();
   const { t } = useLanguage();
@@ -37,15 +44,21 @@ function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (isRegister && form.phone.trim() && !isValidEthiopianPhone(form.phone)) {
+    const phoneValue = form.phone.trim();
+    if (isRegister && !(phoneValue !== '' && isValidEthiopianPhone(phoneValue))) {
       setError(t('phone.invalid'));
       return;
     }
     setSubmitting(true);
 
-    const result = isRegister
-      ? await register(form)
-      : await login(form.email, form.password);
+    let result;
+    if (isRegister) {
+      const cleanEmail = form.email.trim();
+      result = await register({ ...form, phone: phoneValue, email: cleanEmail ? cleanEmail : phoneToEmail(phoneValue) });
+    } else {
+      const idValue = form.email.trim();
+      result = await login(PHONE_RE.test(idValue) ? phoneToEmail(idValue) : idValue, form.password);
+    }
 
     setSubmitting(false);
 
@@ -103,20 +116,9 @@ function Login() {
           </label>
         )}
 
-        <label>
-          Email
-          <input
-            type="email"
-            name="email"
-            value={form.email}
-            onChange={handleChange}
-            required
-          />
-        </label>
-
         {isRegister && (
           <label>
-            Phone (optional)
+            Phone number
             <input
               type="tel"
               name="phone"
@@ -125,6 +127,32 @@ function Login() {
               maxLength={10}
               inputMode="numeric"
               pattern="^(09|07)\d{8}$"
+              placeholder="09XXXXXXXX"
+              required
+            />
+          </label>
+        )}
+
+        {isRegister ? (
+          <label>
+            Email (optional)
+            <input
+              type="email"
+              name="email"
+              value={form.email}
+              onChange={handleChange}
+            />
+          </label>
+        ) : (
+          <label>
+            Phone number or email
+            <input
+              type="text"
+              name="email"
+              value={form.email}
+              onChange={handleChange}
+              autoComplete="username"
+              required
             />
           </label>
         )}
