@@ -141,22 +141,24 @@
   overscroll-behavior: contain;
 }
 
-@media (max-width: 600px) {
+/* Mobile: only the canvas scrolls, page is fixed */
+@media (max-width: 768px) {
   .tg-chat-canvas {
-    padding: 12px;
-  }
-  .tg-bubble {
-    max-width: 88%;
-  }
-  .tg-back-btn {
-    display: flex;
+    -webkit-overflow-scrolling: touch; /* smooth momentum scrolling */
   }
 }
 
-@media (min-width: 901px) {
-  .tg-back-btn {
-    display: none;
-  }
+/* Input minimum size to prevent auto-zoom */
+.tg-input-bar input {
+  flex: 1;
+  padding: 10px 16px;
+  border: 1px solid var(--ln);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .tg-chat-empty {

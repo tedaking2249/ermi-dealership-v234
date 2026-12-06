@@ -56,7 +56,6 @@ function ChatWindow({ conversationId, conversationLabel, onBack, quickReplies = 
   const bottomRef = useRef(null);
   const canvasRef = useRef(null);
   const inputRef = useRef(null);
-  const chatWindowRef = useRef(null);
 
   const conversation = conversations.find((c) => c.id === conversationId);
   const unread = conversation ? unreadOf(conversation) : 0;
@@ -71,14 +70,11 @@ function ChatWindow({ conversationId, conversationLabel, onBack, quickReplies = 
     if (unread > 0) markRead(conversationId);
   }, [unread, conversationId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-scroll to bottom when messages update, if user is near the bottom
+  // Auto-scroll to bottom when messages update
   useEffect(() => {
     if (!canvasRef.current) return;
     const canvas = canvasRef.current;
-    const nearBottom = canvas.scrollHeight - canvas.scrollTop - canvas.clientHeight < 80;
-    if (nearBottom) {
-      canvas.scrollTop = canvas.scrollHeight;
-    }
+    canvas.scrollTop = canvas.scrollHeight;
   }, [messages, conversationId]);
 
   // Focus the input field after a short delay to allow DOM to render
@@ -88,56 +84,6 @@ function ChatWindow({ conversationId, conversationLabel, onBack, quickReplies = 
         inputRef.current.focus();
       }, 100);
     }
-  }, []);
-
-  // Handle mobile keyboard show/hide via visualViewport
-  useEffect(() => {
-    if (window.innerWidth > 768) return; // Only mobile
-    const vv = window.visualViewport;
-    if (!vv) return;
-
-    let keyboardOpen = false;
-    let lastKeyboardHeight = 0;
-
-    const handleResize = () => {
-      const wasOpen = keyboardOpen;
-      // Keyboard is open if visualViewport height is significantly less than inner height
-      const newKeyboardState = vv.height < window.innerHeight - 80;
-      const newKeyboardHeight = window.innerHeight - vv.height;
-      keyboardOpen = newKeyboardState;
-
-      if (wasOpen !== keyboardOpen && chatWindowRef.current) {
-        if (keyboardOpen) {
-          // Keyboard opened: record the height reduction, shrink canvas
-          lastKeyboardHeight = newKeyboardHeight;
-          // Set chat window height to leave room for keyboard
-          chatWindowRef.current.style.height = `calc(100% - ${80 + newKeyboardHeight}px)`;
-        } else {
-          // Keyboard closed: restore chat window height
-          chatWindowRef.current.style.height = '';
-          lastKeyboardHeight = 0;
-        }
-      }
-    };
-
-    // Initial check
-    handleResize();
-
-    // Listen to visualViewport events
-    vv.addEventListener('resize', handleResize);
-    vv.addEventListener('scroll', handleResize, { passive: true });
-
-    // Also listen to window resize as fallback
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      vv.removeEventListener('resize', handleResize);
-      vv.removeEventListener('scroll', handleResize, { passive: true });
-      window.removeEventListener('resize', handleResize);
-      if (chatWindowRef.current) {
-        chatWindowRef.current.style.height = '';
-      }
-    };
   }, []);
 
   const handleSubmit = (e) => {
