@@ -129,10 +129,6 @@ function VehicleForm({ initialData, onSubmit, onCancel }) {
           <input type="number" name="mileage" value={form.mileage} onChange={handleChange} min="0" placeholder="e.g. 85000" />
         </label>
         <label>
-          Engine
-          <input name="engine" value={form.engine || ''} onChange={handleChange} placeholder="e.g. 2.0L 4-cylinder petrol" maxLength={60} />
-        </label>
-        <label>
           Fuel Type
           <select name="fuelType" value={form.fuelType} onChange={handleChange}>
             <option value="EV">EV</option>
