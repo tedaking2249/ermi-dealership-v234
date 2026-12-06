@@ -87,7 +87,6 @@ const OPTION_TRANSLATION_KEYS = {
   Repainted: 'sell.option.repainted',
   'Engine fixed': 'sell.option.engineFixed',
   'Grill/accident': 'sell.option.grillAccident',
-  Engine: 'sell.option.engine',
   Transmission: 'sell.option.transmission',
   Electrical: 'sell.option.electrical',
   'Body/Paint': 'sell.option.bodyPaint',
@@ -115,6 +114,9 @@ function SellCar() {
   const isHybrid = form.vehicleType === 'Hybrid';
   const showBatteryFields = isEV || isHybrid;
   const showHybridOnlyFields = isHybrid;
+  const issueOptions = isEV
+    ? MAJOR_ISSUE_OPTIONS.filter((m) => m !== 'Engine fixed')
+    : MAJOR_ISSUE_OPTIONS;
 
   const message = (key, values = {}) => Object.entries(values).reduce(
     (result, [name, value]) => result.replaceAll(`{${name}}`, String(value)),
@@ -143,6 +145,7 @@ function SellCar() {
       evRange: type === 'EV' || type === 'Hybrid' ? prev.evRange : '',
       chargingInfo: type === 'EV' || type === 'Hybrid' ? prev.chargingInfo : '',
       batteryCondition: type === 'EV' || type === 'Hybrid' ? prev.batteryCondition : '',
+      majorIssues: type === 'EV' ? prev.majorIssues.filter((m) => m !== 'Engine fixed') : prev.majorIssues,
     }));
     setCustomMake('');
   };
@@ -492,7 +495,7 @@ function SellCar() {
                 <h2>{t('sell.knownIssues')} <span className="sell-optional">({t('sell.optional')})</span></h2>
               </div>
               <div className="chip-group">
-                {MAJOR_ISSUE_OPTIONS.map((m) => (
+                {issueOptions.map((m) => (
                   <button
                     type="button"
                     key={m}

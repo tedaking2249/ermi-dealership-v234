@@ -14,6 +14,7 @@ const shortOf = (v) => [v.year, v.make].filter(Boolean).join(' ');
 const photoOf = (v) => v.image || v.photos?.[0] || '';
 const money = (n) => `${Number(n).toLocaleString()} ETB`;
 const tone = (s) => (s >= 75 ? 'good' : s >= 50 ? 'mid' : 'low');
+const isElectric = (v) => /^(ev|electric)/i.test(str(v, 'fuel', 'fuelType'));
 
 const toPayload = (v) => ({
   name: nameOf(v).slice(0, 80) || 'Car',
@@ -22,7 +23,7 @@ const toPayload = (v) => ({
   mileage: Number(v.mileage) || undefined,
   fuel: str(v, 'fuel', 'fuelType').slice(0, 30) || undefined,
   transmission: str(v, 'transmission').slice(0, 30) || undefined,
-  engine: str(v, 'engine').slice(0, 30) || undefined,
+  engine: isElectric(v) ? undefined : (str(v, 'engine').slice(0, 30) || undefined),
   body: str(v, 'body', 'bodyType').slice(0, 30) || undefined,
 });
 
@@ -94,7 +95,7 @@ export default function Compare() {
         {cars.map((v, i) => {
           const c = r?.cars?.[i];
           const km = Number(v.mileage) > 0 ? `${Number(v.mileage).toLocaleString()} km` : '';
-          const chips = [v.year, km, str(v, 'fuel', 'fuelType'), str(v, 'transmission'), str(v, 'engine')].filter(Boolean);
+          const chips = [v.year, km, str(v, 'fuel', 'fuelType'), str(v, 'transmission'), !isElectric(v) && str(v, 'engine')].filter(Boolean);
           const isBest = r && winner === i + 1;
           return (
             <div className={`cmpx-car${isBest ? ' is-best' : ''}`} key={v.id}>
