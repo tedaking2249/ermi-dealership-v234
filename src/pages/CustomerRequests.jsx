@@ -75,20 +75,19 @@ function ContactSheet({ r, L, onClose }) {
   return (
     <div className="cr-sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="cr-sheet" role="dialog" aria-modal="true" aria-label={L.contactTitle}>
-        <h3>{L.contactTitle}</h3>
-        <p className="cr-sheet-car">{titleOf(r, L)}</p>
-        <a className="cr-opt cr-opt-wa" href={waLink(r, L)} target="_blank" rel="noreferrer" onClick={onClose}>
-          <FaWhatsapp /> {L.whatsapp}
-        </a>
-        {TG && (
-          <a className="cr-opt cr-opt-tg" href={tgLink(r, L)} target="_blank" rel="noreferrer" onClick={copyText}>
-            <FaTelegramPlane /> {L.telegram}
+        <div className="cr-picks">
+          <a className="cr-pick" href={waLink(r, L)} target="_blank" rel="noreferrer" onClick={onClose}>
+            <span className="cr-pick-ic cr-ic-wa"><FaWhatsapp /></span>{L.whatsapp}
           </a>
-        )}
-        <a className="cr-opt" href={`tel:${PHONE}`} onClick={onClose}>
-          <FiPhone /> {L.call}
-        </a>
-        <button type="button" className="cr-opt cr-opt-cancel" onClick={onClose}>{L.close}</button>
+          {TG && (
+            <a className="cr-pick" href={tgLink(r, L)} target="_blank" rel="noreferrer" onClick={copyText}>
+              <span className="cr-pick-ic cr-ic-tg"><FaTelegramPlane /></span>{L.telegram}
+            </a>
+          )}
+          <a className="cr-pick" href={`tel:${PHONE}`} onClick={onClose}>
+            <span className="cr-pick-ic cr-ic-call"><FiPhone /></span>{L.call}
+          </a>
+        </div>
         {copied && <p className="cr-sheet-note">{L.copied}</p>}
       </div>
     </div>
