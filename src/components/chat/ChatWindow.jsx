@@ -1,7 +1,9 @@
-import { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { Fragment, useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, Link } from 'react-router-dom';
-import { FiArrowLeft, FiMoreVertical, FiPaperclip, FiSend, FiImage, FiFile } from 'react-icons/fi';
+import {
+  FiArrowLeft, FiPaperclip, FiSend, FiImage, FiFile, FiTrash2, FiSlash, FiExternalLink,
+} from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 import { useChat } from '../../context/ChatContext';
 import { useVehicles } from '../../context/VehicleContext';
@@ -14,25 +16,18 @@ import {
   MAX_FILE_BYTES, PHOTO_TYPES, FILE_TYPES,
   shrinkImage, uploadChatImage, uploadChatFile, formatFileSize,
 } from '../../services/chatAttachments';
+import { initialsOf, avatarColor } from './ChatList';
 import './ChatWindow.css';
 
-const QUICK_REPLIES = ['Is it still available?', 'Test drive?', 'Final price?'];
-const PHONE_QUERY = '(max-width: 768px)';
-
-function initials(label) {
-  const words = String(label ? label : '?').trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return '?';
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return (words[0][0] + words[1][0]).toUpperCase();
-}
+const DEFAULT_QUICK = ['Is it still available?', 'Test drive?', 'Final price?'];
 
 function formatTime(timestamp) {
-  if (!timestamp?.toDate) return '';
+  if (!timestamp || !timestamp.toDate) return '';
   return timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
 function formatDateLabel(timestamp) {
-  if (!timestamp?.toDate) return '';
+  if (!timestamp || !timestamp.toDate) return '';
   const date = timestamp.toDate();
   const today = new Date();
   if (date.toDateString() === today.toDateString()) return 'Today';
@@ -43,167 +38,124 @@ function formatDateLabel(timestamp) {
 }
 
 function sameDay(a, b) {
-  if (!a?.toDate) return false;
-  if (!b?.toDate) return false;
+  if (!a || !a.toDate) return false;
+  if (!b || !b.toDate) return false;
   return a.toDate().toDateString() === b.toDate().toDateString();
 }
 
-// Space taken by the site navbar (top) and the bottom tab bar, measured from the real page.
-function measureSiteBars() {
-  const vh = window.innerHeight;
-  let top = 0;
-  let bottom = 0;
-  document
-    .querySelectorAll('header, nav, [class*="navbar" i], [class*="bottom" i], [class*="tabbar" i]')
-    .forEach((el) => {
-      if (el.closest('.chat-window')) return;
-      const cs = window.getComputedStyle(el);
-      if (cs.display === 'none') return;
-      if (cs.visibility === 'hidden') return;
-      const r = el.getBoundingClientRect();
-      if (r.height < 1) return;
-      if (r.height > 200) return;
-      if (r.width < window.innerWidth * 0.9) return;
-      const fixedLike = ['fixed', 'sticky'].indexOf(cs.position) >= 0;
-      const tag = (el.tagName + ' ' + String(el.className)).toLowerCase();
-      const isTopBar = tag.indexOf('nav') >= 0 ? true : tag.indexOf('header') >= 0;
-      if (r.top <= 2 && r.bottom > 0 && isTopBar) {
-        top = Math.max(top, r.bottom);
-      } else if (fixedLike && r.bottom >= vh - 2 && r.top < vh) {
-        bottom = Math.max(bottom, vh - r.top);
-      }
-    });
-  return { top, bottom };
-}
-
-function ChatWindow({ conversationId, conversationLabel, onBack }) {
+function ChatWindow({ conversationId, title, conversationLabel, onBack, quickReplies }) {
   const { user } = useAuth();
-  const { conversations, sendMessage, sendVoiceMessage, sendAttachmentMessage, markRead, unreadOf } = useChat();
+  const {
+    conversations, sendMessage, sendVoiceMessage, sendAttachmentMessage,
+    deleteMessage, markRead, unreadOf,
+  } = useChat();
   const { vehicles } = useVehicles();
   const messages = useMessages(conversationId);
   const navigate = useNavigate();
+  const isStaff = Boolean(user) && user.role === 'admin';
+
   const [text, setText] = useState('');
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [voiceError, setVoiceError] = useState('');
   const [attachBusy, setAttachBusy] = useState(false);
   const [attachError, setAttachError] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState(null);
+  const [confirmMsg, setConfirmMsg] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const canvasRef = useRef(null);
+  const taRef = useRef(null);
+  const attachRef = useRef(null);
   const photoInputRef = useRef(null);
   const fileInputRef = useRef(null);
-  const [phone, setPhone] = useState(() => window.matchMedia(PHONE_QUERY).matches);
-  const canvasRef = useRef(null);
-  const stickToBottom = useRef(true);
-  const firstScroll = useRef(true);
+  const stick = useRef(true);
+  const first = useRef(true);
 
   const conversation = conversations.find((c) => c.id === conversationId);
   const unread = conversation ? unreadOf(conversation) : 0;
-  const vehicle = vehicles.find((v) => String(v.id) === String(conversation?.vehicleId));
-  const fallbackName = conversation?.vehicleName ? conversation.vehicleName : '';
-  const vehicleTitle = vehicle ? [vehicle.year, vehicle.make, vehicle.model].join(' ') : fallbackName;
-  const vehiclePrice = vehicle ? 'ETB ' + Number(vehicle.price).toLocaleString() : '';
-  let vehicleImage = '';
-  if (vehicle) {
-    const firstPhoto = vehicle.photos?.[0] ? vehicle.photos[0] : '';
-    vehicleImage = vehicle.image ? vehicle.image : firstPhoto;
-  }
+  const vehicle = conversation ? vehicles.find((v) => String(v.id) === String(conversation.vehicleId)) : null;
+  const name = title ? title : String(conversationLabel ? conversationLabel : 'Conversation').split(/\s[–—-]\s/)[0];
+  const quick = quickReplies ? quickReplies : DEFAULT_QUICK;
+  const canSend = text.trim().length > 0;
 
   useEffect(() => {
     if (unread > 0) markRead(conversationId);
   }, [unread, conversationId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Follow the phone / desktop breakpoint
-  useEffect(() => {
-    const mq = window.matchMedia(PHONE_QUERY);
-    const onChange = () => setPhone(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  // Only the message list scrolls (never the page, never scrollIntoView)
+  // Only the message list scrolls. Stay at the bottom unless the reader scrolled up.
   const onCanvasScroll = () => {
     const el = canvasRef.current;
-    if (el) stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
   };
 
   useEffect(() => {
     const el = canvasRef.current;
     if (!el) return;
     const last = messages[messages.length - 1];
-    const mine = last && String(last.senderId) === String(user?.id);
-    const shouldScroll = firstScroll.current ? true : (stickToBottom.current ? true : Boolean(mine));
+    const mine = last && String(last.senderId) === String(user ? user.id : '');
+    const shouldScroll = first.current ? true : (stick.current ? true : Boolean(mine));
     if (shouldScroll) {
-      el.scrollTo({ top: el.scrollHeight, behavior: firstScroll.current ? 'auto' : 'smooth' });
-      if (messages.length > 0) firstScroll.current = false;
+      el.scrollTo({ top: el.scrollHeight, behavior: first.current ? 'auto' : 'smooth' });
+      if (messages.length > 0) first.current = false;
     }
   }, [messages]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Phone: lock the page, fit the chat between the site navbar and the bottom nav, follow the keyboard
+  // When the list gets shorter or taller (keyboard, window resize) keep the latest message in view
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => {
+      if (stick.current) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // The message box grows with the text, up to a few lines
   useLayoutEffect(() => {
-    if (!phone) return undefined;
-    const root = document.documentElement;
-    const vv = window.visualViewport;
-    const prevBody = document.body.style.overflow;
-    const prevRoot = root.style.overflow;
-    document.body.style.overflow = 'hidden';
-    root.style.overflow = 'hidden';
-    window.scrollTo(0, 0);
+    const ta = taRef.current;
+    if (!ta) return;
+    ta.style.height = 'auto';
+    ta.style.height = Math.min(ta.scrollHeight, 120) + 'px';
+  }, [text]);
 
-    let maxH = 0;
-    let lastW = window.innerWidth;
-    const apply = () => {
-      const bars = measureSiteBars();
-      const vh = window.innerHeight;
-      const visibleH = vv ? vv.height : vh;
-      // Works whether the keyboard only covers the page or shrinks it (Android)
-      if (window.innerWidth !== lastW) {
-        lastW = window.innerWidth;
-        maxH = 0;
-      }
-      if (maxH === 0) maxH = Math.max(vh, visibleH);
-      const keyboardOpen = maxH - visibleH > 120;
-      if (!keyboardOpen) maxH = Math.max(vh, visibleH);
-      const offTop = vv ? vv.offsetTop : 0;
-      const kbBottom = Math.max(0, vh - (offTop + visibleH));
-      if (keyboardOpen) root.setAttribute('data-chat-kb', '');
-      else root.removeAttribute('data-chat-kb');
-      root.style.setProperty('--chat-top', (keyboardOpen ? offTop : bars.top) + 'px');
-      root.style.setProperty('--chat-bottom', (keyboardOpen ? kbBottom : bars.bottom) + 'px');
-      const el = canvasRef.current;
-      if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
+  // Close the attach menu when tapping elsewhere
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onDown = (e) => {
+      if (attachRef.current && !attachRef.current.contains(e.target)) setMenuOpen(false);
     };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [menuOpen]);
 
-    apply();
-    const t1 = setTimeout(apply, 250);
-    const t2 = setTimeout(apply, 900);
-    window.addEventListener('resize', apply);
-    window.addEventListener('orientationchange', apply);
-    if (vv) {
-      vv.addEventListener('resize', apply);
-      vv.addEventListener('scroll', apply);
-    }
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      window.removeEventListener('resize', apply);
-      window.removeEventListener('orientationchange', apply);
-      if (vv) {
-        vv.removeEventListener('resize', apply);
-        vv.removeEventListener('scroll', apply);
-      }
-      root.style.removeProperty('--chat-top');
-      root.style.removeProperty('--chat-bottom');
-      root.removeAttribute('data-chat-kb');
-      document.body.style.overflow = prevBody;
-      root.style.overflow = prevRoot;
-    };
-  }, [phone]);
+  const keepBottom = () => {
+    const el = canvasRef.current;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
+  };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
+  const submit = () => {
     const clean = text.trim();
     if (!clean) return;
     sendMessage(conversationId, clean);
     setText('');
+    stick.current = true;
+    if (taRef.current) taRef.current.focus();
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    submit();
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key !== 'Enter' || e.shiftKey) return;
+    // Enter sends with a mouse and keyboard; on a phone Enter adds a new line
+    if (window.matchMedia('(pointer: fine)').matches) {
+      e.preventDefault();
+      submit();
+    }
   };
 
   const handleVoice = async (blob, seconds) => {
@@ -218,11 +170,6 @@ function ChatWindow({ conversationId, conversationLabel, onBack }) {
     } finally {
       setVoiceBusy(false);
     }
-  };
-
-  const keepBottom = () => {
-    const el = canvasRef.current;
-    if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
   };
 
   const sendAttachment = async (file, kind) => {
@@ -256,38 +203,13 @@ function ChatWindow({ conversationId, conversationLabel, onBack }) {
     if (file) sendAttachment(file, kind);
   };
 
-  const renderBody = (msg) => {
-    if (msg.type === 'voice') {
-      return <VoiceMessage url={msg.audioUrl} duration={msg.duration} />;
-    }
-    if (msg.type === 'image') {
-      return (
-        <a href={msg.imageUrl} target="_blank" rel="noopener noreferrer" className="tg-attach-image-link">
-          <img
-            src={msg.imageUrl}
-            alt={msg.fileName ? msg.fileName : 'Photo'}
-            className="tg-attach-image"
-            onLoad={keepBottom}
-          />
-        </a>
-      );
-    }
-    if (msg.type === 'file') {
-      return (
-        <a href={msg.fileUrl} target="_blank" rel="noopener noreferrer" className="tg-attach-file">
-          <FiFile />
-          <span className="tg-attach-file-info">
-            <strong>{msg.fileName ? msg.fileName : 'File'}</strong>
-            <small>{formatFileSize(msg.fileSize)}</small>
-          </span>
-        </a>
-      );
-    }
-    return <p className="tg-bubble-text">{msg.text}</p>;
-  };
-
-  const handleQuickReply = (reply) => {
-    setText(reply);
+  const confirmDelete = async () => {
+    if (!confirmMsg) return;
+    setDeleting(true);
+    await deleteMessage(conversationId, confirmMsg.msg, confirmMsg.isLast);
+    setDeleting(false);
+    setConfirmMsg(null);
+    setSelectedId(null);
   };
 
   const handleBack = () => {
@@ -295,70 +217,100 @@ function ChatWindow({ conversationId, conversationLabel, onBack }) {
     else navigate(-1);
   };
 
-  const canSend = text.trim().length > 0;
+  const renderBody = (msg) => {
+    if (msg.deleted) {
+      return (
+        <p className="ec-deleted">
+          <FiSlash /> This message was deleted
+        </p>
+      );
+    }
+    if (msg.type === 'voice') return <VoiceMessage url={msg.audioUrl} duration={msg.duration} />;
+    if (msg.type === 'image') {
+      return (
+        <a href={msg.imageUrl} target="_blank" rel="noopener noreferrer" className="ec-image-link">
+          <img src={msg.imageUrl} alt={msg.fileName ? msg.fileName : 'Photo'} className="ec-image" onLoad={keepBottom} />
+        </a>
+      );
+    }
+    if (msg.type === 'file') {
+      return (
+        <a href={msg.fileUrl} target="_blank" rel="noopener noreferrer" className="ec-file">
+          <FiFile />
+          <span className="ec-file-info">
+            <strong>{msg.fileName ? msg.fileName : 'File'}</strong>
+            <small>{formatFileSize(msg.fileSize)}</small>
+          </span>
+        </a>
+      );
+    }
+    return <p className="ec-text">{msg.text}</p>;
+  };
 
-  const chat = (
-    <div className="chat-window tg-chat">
-      <div className="tg-chat-header">
-        <button type="button" className="tg-back-btn" onClick={handleBack} aria-label="Back">
+  return (
+    <div className="ec-chat">
+      <div className="ec-chat-head">
+        <button type="button" className="ec-back" onClick={handleBack} aria-label="Back">
           <FiArrowLeft />
         </button>
-        <div className="tg-chat-avatar" aria-hidden="true">
-          {initials(conversationLabel)}
-          <span className="tg-online-dot" />
-        </div>
-        <div className="tg-chat-header-text">
-          <h3>{conversationLabel ? conversationLabel : 'Conversation'}</h3>
-          <span className="tg-chat-status">online</span>
-        </div>
-        <button type="button" className="tg-menu-btn" aria-label="Options">
-          <FiMoreVertical />
-        </button>
-      </div>
-      {vehicleTitle && (
-        <div className="tg-vehicle-banner">
-          {vehicleImage && <img src={vehicleImage} alt={vehicleTitle} className="tg-vehicle-thumb" />}
-          <div className="tg-vehicle-info">
-            <strong>{vehicleTitle}</strong>
-            {vehiclePrice && <span>{vehiclePrice}</span>}
-          </div>
-          {vehicle && (
-            <Link to={'/inventory/' + vehicle.id} className="tg-view-car-btn">
-              View car
-            </Link>
-          )}
-        </div>
-      )}
-      <div className="tg-chat-canvas" ref={canvasRef} onScroll={onCanvasScroll}>
-        {messages.length === 0 && (
-          <div className="tg-chat-empty">
-            <p>No messages yet. Say hello!</p>
-          </div>
+        <span className="ec-avatar ec-head-avatar" style={{ background: avatarColor(name) }} aria-hidden="true">
+          {initialsOf(name)}
+        </span>
+        <h3 className="ec-head-name">{name}</h3>
+        {vehicle && (
+          <Link to={'/inventory/' + vehicle.id} className="ec-head-link" title="View car" aria-label="View car">
+            <FiExternalLink />
+          </Link>
         )}
-        {messages.map((msg, index) => {
-          const own = msg.senderId === String(user.id);
-          const prev = index > 0 ? messages[index - 1] : null;
-          const showDivider = !prev ? true : !sameDay(prev.createdAt, msg.createdAt);
-          return (
-            <div key={msg.id} className="tg-bubble-wrap">
-              {showDivider && (
-                <div className="tg-date-divider">
-                  <span>{formatDateLabel(msg.createdAt)}</span>
+      </div>
+
+      <div className="ec-canvas" ref={canvasRef} onScroll={onCanvasScroll}>
+        <div className="ec-thread">
+          {messages.length === 0 && (
+            <div className="ec-empty"><span>No messages yet. Say hello!</span></div>
+          )}
+          {messages.map((msg, index) => {
+            const own = String(msg.senderId) === String(user ? user.id : '');
+            const prev = index > 0 ? messages[index - 1] : null;
+            const showDivider = prev ? !sameDay(prev.createdAt, msg.createdAt) : true;
+            const grouped = Boolean(prev) && !showDivider && prev.senderId === msg.senderId;
+            const deletable = !msg.deleted && (own || isStaff);
+            const delBtn = deletable ? (
+              <button
+                type="button"
+                className="ec-del"
+                aria-label="Delete message"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setConfirmMsg({ msg, isLast: index === messages.length - 1 });
+                }}
+              >
+                <FiTrash2 />
+              </button>
+            ) : null;
+            return (
+              <Fragment key={msg.id}>
+                {showDivider && (
+                  <div className="ec-date"><span>{formatDateLabel(msg.createdAt)}</span></div>
+                )}
+                <div className={'ec-row ' + (own ? 'own' : 'other') + (grouped ? ' grouped' : '') + (selectedId === msg.id ? ' is-selected' : '')}>
+                  {own && delBtn}
+                  <div
+                    className={'tg-bubble ec-bubble ' + (own ? 'own' : 'other') + (msg.deleted ? ' deleted' : '')}
+                    onClick={() => setSelectedId(selectedId === msg.id ? null : msg.id)}
+                  >
+                    {renderBody(msg)}
+                    <span className="ec-meta">
+                      {formatTime(msg.createdAt)}
+                      {own && !msg.deleted && <span className="ec-tick">{'✓✓'}</span>}
+                    </span>
+                  </div>
+                  {!own && delBtn}
                 </div>
-              )}
-              <div className={'tg-bubble-row ' + (own ? 'own' : 'other')}>
-                <div className={'tg-bubble ' + (own ? 'own' : 'other')}>
-                  {!own && <span className="tg-bubble-sender">{msg.senderName}</span>}
-                  {renderBody(msg)}
-                  <span className="tg-bubble-meta">
-                    {formatTime(msg.createdAt)}
-                    {own && <span className="tg-read-tick">{'\u2713\u2713'}</span>}
-                  </span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+              </Fragment>
+            );
+          })}
+        </div>
       </div>
 
       {voiceBusy && <p className="voice-status">Sending voice message...</p>}
@@ -366,75 +318,93 @@ function ChatWindow({ conversationId, conversationLabel, onBack }) {
       {attachBusy && <p className="voice-status">Sending attachment...</p>}
       {attachError && <p className="voice-error" role="alert">{attachError}</p>}
 
-      <div className="tg-quick-replies">
-        {QUICK_REPLIES.map((reply) => (
-          <button
-            key={reply}
-            type="button"
-            className="tg-quick-chip"
-            onClick={() => handleQuickReply(reply)}
-          >
-            {reply}
-          </button>
-        ))}
-      </div>
+      {!canSend && quick.length > 0 && (
+        <div className="ec-quick">
+          {quick.map((reply) => (
+            <button
+              key={reply}
+              type="button"
+              className="ec-chip"
+              onClick={() => {
+                setText(reply);
+                if (taRef.current) taRef.current.focus();
+              }}
+            >
+              {reply}
+            </button>
+          ))}
+        </div>
+      )}
 
-      <form className="tg-input-bar" onSubmit={handleSubmit}>
-        <VoiceInput hidden={canSend} disabled={voiceBusy} onSend={handleVoice} onError={setVoiceError} />
-        <button
-          type="button"
-          className="tg-attach-btn"
-          aria-label="Attach file or photo"
-          aria-expanded={menuOpen}
-          disabled={attachBusy}
-          onClick={() => setMenuOpen(!menuOpen)}
-        >
-          <FiPaperclip />
-        </button>
-        {menuOpen && (
-          <div className="tg-attach-menu" role="menu">
-            <button type="button" role="menuitem" onClick={() => photoInputRef.current && photoInputRef.current.click()}>
-              <FiImage /> Photo
-            </button>
-            <button type="button" role="menuitem" onClick={() => fileInputRef.current && fileInputRef.current.click()}>
-              <FiFile /> File
-            </button>
-          </div>
-        )}
-        <input
-          ref={photoInputRef}
-          type="file"
-          accept={PHOTO_TYPES}
-          style={{ display: 'none' }}
-          onChange={(e) => handlePick(e, 'image')}
-        />
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={FILE_TYPES}
-          style={{ display: 'none' }}
-          onChange={(e) => handlePick(e, 'file')}
-        />
-        <input
-          type="text"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Message"
-          aria-label="Message"
-        />
+      <form className="tg-input-bar ec-composer" onSubmit={handleSubmit}>
+        <div className="ec-attach-wrap" ref={attachRef}>
+          <button
+            type="button"
+            className="ec-icon-btn"
+            aria-label="Attach file or photo"
+            aria-expanded={menuOpen}
+            disabled={attachBusy}
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <FiPaperclip />
+          </button>
+          {menuOpen && (
+            <div className="ec-attach-menu" role="menu">
+              <button type="button" role="menuitem" onClick={() => photoInputRef.current && photoInputRef.current.click()}>
+                <FiImage /> Photo
+              </button>
+              <button type="button" role="menuitem" onClick={() => fileInputRef.current && fileInputRef.current.click()}>
+                <FiFile /> File
+              </button>
+            </div>
+          )}
+        </div>
+        <input ref={photoInputRef} type="file" accept={PHOTO_TYPES} style={{ display: 'none' }} onChange={(e) => handlePick(e, 'image')} />
+        <input ref={fileInputRef} type="file" accept={FILE_TYPES} style={{ display: 'none' }} onChange={(e) => handlePick(e, 'file')} />
+
+        <div className="ec-field">
+          <textarea
+            ref={taRef}
+            rows={1}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder="Message"
+            aria-label="Message"
+          />
+        </div>
+
         <button
           type="submit"
-          className="tg-send-btn"
+          className="tg-send-btn ec-send"
           disabled={!canSend}
           aria-label="Send message"
+          onMouseDown={(e) => e.preventDefault()}
         >
           <FiSend />
         </button>
+        <VoiceInput hidden={canSend} disabled={voiceBusy} onSend={handleVoice} onError={setVoiceError} />
       </form>
+
+      {confirmMsg && createPortal(
+        <div className="ec-confirm-back" onClick={() => (deleting ? null : setConfirmMsg(null))}>
+          <div className="ec-confirm" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <h4>Delete message?</h4>
+            <p>This removes the message for everyone in this chat.</p>
+            <div className="ec-confirm-actions">
+              <button type="button" className="ec-confirm-cancel" onClick={() => setConfirmMsg(null)} disabled={deleting}>
+                Cancel
+              </button>
+              <button type="button" className="ec-confirm-delete" onClick={confirmDelete} disabled={deleting}>
+                {deleting ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
-
-  return phone ? createPortal(chat, document.body) : chat;
 }
 
 export default ChatWindow;
