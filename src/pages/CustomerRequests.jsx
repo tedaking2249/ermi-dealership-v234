@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FiX, FiSearch, FiMessageCircle, FiPhone, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { IoCarSportOutline } from 'react-icons/io5';
+import { FaWhatsapp, FaTelegramPlane } from 'react-icons/fa';
+import { siteInfo } from '../data/siteInfo';
 import api from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
 import { OPT, labelOf } from '../i18n/needForm';
@@ -12,6 +14,9 @@ const WA = '251974382254';
 
 const TEXT = {
   en: {
+    contactTitle: 'How do you want to contact Ermi?',
+    whatsapp: 'WhatsApp', telegram: 'Telegram',
+    copied: 'Message copied. If Telegram does not fill it in, paste it into the chat.',
     title: 'Customer Requests',
     sub: 'Cars our customers are looking for. Have one? Contact Ermi.',
     search: 'Search by make or model',
@@ -26,6 +31,9 @@ const TEXT = {
     spec: { year: 'Year', transmission: 'Transmission', fuel: 'Fuel', body: 'Body type', budget: 'Budget' },
   },
   am: {
+    contactTitle: '\u12a5\u1295\u12f4\u1275 \u121b\u1290\u130b\u1308\u122d \u12ed\u1348\u120d\u130b\u1209?',
+    whatsapp: 'WhatsApp', telegram: 'Telegram',
+    copied: '\u1218\u120d\u12a5\u12ad\u1271 \u1270\u1240\u12f5\u1277\u120d\u1362 \u12a8\u120b\u12a8 Telegram \u12cd\u1235\u1325 \u12ed\u1209\u1325\u1349\u1275\u1362',
     title: 'የደንበኞች ጥያቄዎች',
     sub: 'ደንበኞቻችን የሚፈልጓቸው መኪኖች። አለዎት? ኤርሚን ያግኙ።',
     search: 'በብራንድ ወይም ሞዴል ይፈልጉ',
@@ -46,6 +54,46 @@ const titleOf = (r, L) => `${r.year ? `${r.year} ` : ''}${r.make} ${r.model}`.tr
 const fmtBudget = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(n % 1e6 ? 1 : 0)}M` : Number(n).toLocaleString('en-US'));
 const budgetText = (r, L) => (r.budget ? `${L.upTo} ${fmtBudget(r.budget)} ${L.etb}` : L.noBudget);
 const waLink = (r, L) => `https://wa.me/${WA}?text=${encodeURIComponent(L.msg(titleOf(r, L), r.id.slice(-6)))}`;
+const TG = siteInfo.social && siteInfo.social.Telegram ? siteInfo.social.Telegram : '';
+const tgLink = (r, L) => `${TG}?text=${encodeURIComponent(L.msg(titleOf(r, L), r.id.slice(-6)))}`;
+
+// "I have this car": pick how to reach Ermi (WhatsApp, Telegram or a phone call)
+function ContactSheet({ r, L, onClose }) {
+  const [copied, setCopied] = useState(false);
+  const text = L.msg(titleOf(r, L), r.id.slice(-6));
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const copyText = () => {
+    try {
+      if (navigator.clipboard) navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch (e) { /* the link still works without the copy */ }
+  };
+  return (
+    <div className="cr-sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="cr-sheet" role="dialog" aria-modal="true" aria-label={L.contactTitle}>
+        <h3>{L.contactTitle}</h3>
+        <p className="cr-sheet-car">{titleOf(r, L)}</p>
+        <a className="cr-opt cr-opt-wa" href={waLink(r, L)} target="_blank" rel="noreferrer" onClick={onClose}>
+          <FaWhatsapp /> {L.whatsapp}
+        </a>
+        {TG && (
+          <a className="cr-opt cr-opt-tg" href={tgLink(r, L)} target="_blank" rel="noreferrer" onClick={copyText}>
+            <FaTelegramPlane /> {L.telegram}
+          </a>
+        )}
+        <a className="cr-opt" href={`tel:${PHONE}`} onClick={onClose}>
+          <FiPhone /> {L.call}
+        </a>
+        <button type="button" className="cr-opt cr-opt-cancel" onClick={onClose}>{L.close}</button>
+        {copied && <p className="cr-sheet-note">{L.copied}</p>}
+      </div>
+    </div>
+  );
+}
 
 function Cover({ r }) {
   const [failed, setFailed] = useState(false);
@@ -55,7 +103,7 @@ function Cover({ r }) {
   return <div className="cr-cover-empty"><IoCarSportOutline /></div>;
 }
 
-function DetailModal({ r, L, lg, onClose }) {
+function DetailModal({ r, L, lg, onClose, onContact }) {
   const [i, setI] = useState(0);
   const n = r.photoCount || 0;
   useEffect(() => {
@@ -97,7 +145,7 @@ function DetailModal({ r, L, lg, onClose }) {
           </dl>
           {r.publicNote && <p className="cr-note">{r.publicNote}</p>}
           <div className="cr-actions">
-            <a className="cr-btn cr-btn-wa" href={waLink(r, L)} target="_blank" rel="noreferrer"><FiMessageCircle /> {L.haveIt}</a>
+            <button type="button" className="cr-btn cr-btn-wa" onClick={() => onContact(r)}><FiMessageCircle /> {L.haveIt}</button>
             <a className="cr-btn" href={`tel:${PHONE}`}><FiPhone /> {L.call}</a>
           </div>
         </div>
@@ -117,6 +165,7 @@ export default function CustomerRequests() {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [contactFor, setContactFor] = useState(null);
 
   const load = () => {
     setLoading(true); setError(false);
@@ -176,9 +225,9 @@ export default function CustomerRequests() {
                   <h3>{titleOf(r, L)}</h3>
                   <p className="cr-budget">{budgetText(r, L)}</p>
                   {tags && <p className="cr-meta">{tags}</p>}
-                  <a className="cr-btn cr-btn-wa" href={waLink(r, L)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+                  <button type="button" className="cr-btn cr-btn-wa" onClick={(e) => { e.stopPropagation(); setContactFor(r); }}>
                     <FiMessageCircle /> {L.haveIt}
-                  </a>
+                  </button>
                 </div>
               </article>
             );
@@ -190,7 +239,8 @@ export default function CustomerRequests() {
         <button type="button" onClick={() => setFormOpen(true)}>{L.ctaLink} →</button>
       </p>
 
-      {active && <DetailModal r={active} L={L} lg={lg} onClose={() => setActive(null)} />}
+      {active && <DetailModal r={active} L={L} lg={lg} onClose={() => setActive(null)} onContact={setContactFor} />}
+      {contactFor && <ContactSheet r={contactFor} L={L} onClose={() => setContactFor(null)} />}
       {formOpen && <NeedCarForm onClose={() => setFormOpen(false)} />}
     </div>
   );
