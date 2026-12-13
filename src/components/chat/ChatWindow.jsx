@@ -2,7 +2,7 @@ import { Fragment, useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, Link } from 'react-router-dom';
 import {
-  FiArrowLeft, FiPaperclip, FiSend, FiImage, FiFile, FiTrash2, FiSlash, FiExternalLink,
+  FiArrowLeft, FiPaperclip, FiSend, FiImage, FiFile, FiTrash2, FiSlash, FiExternalLink, FiEdit2, FiX, FiCheck,
 } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 import { useChat } from '../../context/ChatContext';
@@ -47,7 +47,7 @@ function ChatWindow({ conversationId, title, conversationLabel, onBack, quickRep
   const { user } = useAuth();
   const {
     conversations, sendMessage, sendVoiceMessage, sendAttachmentMessage,
-    deleteMessage, markRead, unreadOf,
+    deleteMessage, editMessage, markRead, unreadOf,
   } = useChat();
   const { vehicles } = useVehicles();
   const messages = useMessages(conversationId);
@@ -63,6 +63,7 @@ function ChatWindow({ conversationId, title, conversationLabel, onBack, quickRep
   const [selectedId, setSelectedId] = useState(null);
   const [confirmMsg, setConfirmMsg] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [editing, setEditing] = useState(null);
 
   const canvasRef = useRef(null);
   const taRef = useRef(null);
@@ -135,9 +136,30 @@ function ChatWindow({ conversationId, title, conversationLabel, onBack, quickRep
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   };
 
-  const submit = () => {
+  const startEdit = (msg) => {
+    setEditing(msg);
+    setText(msg.text ? msg.text : '');
+    setSelectedId(null);
+    setMenuOpen(false);
+    if (taRef.current) taRef.current.focus();
+  };
+
+  const cancelEdit = () => {
+    setEditing(null);
+    setText('');
+  };
+
+  const submit = async () => {
     const clean = text.trim();
     if (!clean) return;
+    if (editing) {
+      const target = editing;
+      const isLast = messages.length > 0 && messages[messages.length - 1].id === target.id;
+      setEditing(null);
+      setText('');
+      if (clean !== target.text) await editMessage(conversationId, target, clean, isLast);
+      return;
+    }
     sendMessage(conversationId, clean);
     setText('');
     stick.current = true;
@@ -150,6 +172,10 @@ function ChatWindow({ conversationId, title, conversationLabel, onBack, quickRep
   };
 
   const onKeyDown = (e) => {
+    if (e.key === 'Escape' && editing) {
+      cancelEdit();
+      return;
+    }
     if (e.key !== 'Enter' || e.shiftKey) return;
     // Enter sends with a mouse and keyboard; on a phone Enter adds a new line
     if (window.matchMedia('(pointer: fine)').matches) {
@@ -275,6 +301,20 @@ function ChatWindow({ conversationId, title, conversationLabel, onBack, quickRep
             const showDivider = prev ? !sameDay(prev.createdAt, msg.createdAt) : true;
             const grouped = Boolean(prev) && !showDivider && prev.senderId === msg.senderId;
             const deletable = !msg.deleted && (own || isStaff);
+            const editable = own && !msg.deleted && (!msg.type || msg.type === 'text');
+            const editBtn = editable ? (
+              <button
+                type="button"
+                className="ec-del ec-act-edit"
+                aria-label="Edit message"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  startEdit(msg);
+                }}
+              >
+                <FiEdit2 />
+              </button>
+            ) : null;
             const delBtn = deletable ? (
               <button
                 type="button"
@@ -294,6 +334,7 @@ function ChatWindow({ conversationId, title, conversationLabel, onBack, quickRep
                   <div className="ec-date"><span>{formatDateLabel(msg.createdAt)}</span></div>
                 )}
                 <div className={'ec-row ' + (own ? 'own' : 'other') + (grouped ? ' grouped' : '') + (selectedId === msg.id ? ' is-selected' : '')}>
+                  {own && editBtn}
                   {own && delBtn}
                   <div
                     className={'tg-bubble ec-bubble ' + (own ? 'own' : 'other') + (msg.deleted ? ' deleted' : '')}
@@ -301,6 +342,7 @@ function ChatWindow({ conversationId, title, conversationLabel, onBack, quickRep
                   >
                     {renderBody(msg)}
                     <span className="ec-meta">
+                      {msg.edited && !msg.deleted && <span className="ec-edited">edited</span>}
                       {formatTime(msg.createdAt)}
                       {own && !msg.deleted && <span className="ec-tick">{'✓✓'}</span>}
                     </span>
@@ -318,7 +360,7 @@ function ChatWindow({ conversationId, title, conversationLabel, onBack, quickRep
       {attachBusy && <p className="voice-status">Sending attachment...</p>}
       {attachError && <p className="voice-error" role="alert">{attachError}</p>}
 
-      {!canSend && quick.length > 0 && (
+      {!canSend && !editing && quick.length > 0 && (
         <div className="ec-quick">
           {quick.map((reply) => (
             <button
@@ -333,6 +375,19 @@ function ChatWindow({ conversationId, title, conversationLabel, onBack, quickRep
               {reply}
             </button>
           ))}
+        </div>
+      )}
+
+      {editing && (
+        <div className="ec-edit-bar">
+          <FiEdit2 />
+          <span className="ec-edit-text">
+            <strong>Edit message</strong>
+            <small>{editing.text}</small>
+          </span>
+          <button type="button" className="ec-edit-cancel" onClick={cancelEdit} aria-label="Cancel editing">
+            <FiX />
+          </button>
         </div>
       )}
 
@@ -378,12 +433,12 @@ function ChatWindow({ conversationId, title, conversationLabel, onBack, quickRep
           type="submit"
           className="tg-send-btn ec-send"
           disabled={!canSend}
-          aria-label="Send message"
+          aria-label={editing ? 'Save changes' : 'Send message'}
           onMouseDown={(e) => e.preventDefault()}
         >
-          <FiSend />
+          {editing ? <FiCheck /> : <FiSend />}
         </button>
-        <VoiceInput hidden={canSend} disabled={voiceBusy} onSend={handleVoice} onError={setVoiceError} />
+        <VoiceInput hidden={canSend || Boolean(editing)} disabled={voiceBusy} onSend={handleVoice} onError={setVoiceError} />
       </form>
 
       {confirmMsg && createPortal(

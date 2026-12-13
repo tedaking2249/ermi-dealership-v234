@@ -213,6 +213,30 @@ export function ChatProvider({ children }) {
       return false;
     }
   };
+  // Edits the text of a message you sent. isLast keeps the conversation preview in sync.
+  const editMessage = async (conversationId, message, newText, isLast) => {
+    const clean = String(newText ? newText : '').trim();
+    if (!clean) return false;
+    try {
+      await setDoc(
+        doc(db, 'conversations', conversationId, 'messages', message.id),
+        { text: clean, edited: true, editedAt: serverTimestamp() },
+        { merge: true }
+      );
+      if (isLast) {
+        await setDoc(
+          doc(db, 'conversations', conversationId),
+          { lastMessage: clean },
+          { merge: true }
+        );
+      }
+      return true;
+    } catch (err) {
+      console.error('Could not edit message:', err);
+      setChatError(describeError(err));
+      return false;
+    }
+  };
   // A photo or file is uploaded first. This only saves its link in the chat.
   const sendAttachmentMessage = async (conversationId, attachment) => {
     if (!attachment) return false;
@@ -290,6 +314,7 @@ export function ChatProvider({ children }) {
         sendMessage,
         markRead,
         deleteMessage,
+        editMessage,
       }}
     >
       {children}

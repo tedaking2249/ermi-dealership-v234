@@ -236,6 +236,65 @@
   pointer-events: auto;
 }
 
+.ec-act-edit {
+  color: var(--pri, #2563eb);
+}
+
+.ec-edited {
+  font-style: italic;
+}
+
+/* "Edit message" bar above the message box */
+.ec-edit-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 12px 0;
+  padding: 6px 8px 6px 12px;
+  border-left: 3px solid var(--pri, #2563eb);
+  border-radius: 10px;
+  background: var(--white, #fff);
+  color: var(--pri, #2563eb);
+}
+
+.ec-edit-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ec-edit-text strong {
+  font-size: 0.8rem;
+}
+
+.ec-edit-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sub, #5b6b87);
+  font-size: 0.82rem;
+}
+
+.ec-edit-cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sub, #5b6b87);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.ec-edit-cancel:hover {
+  background: var(--soft, #eef3fb);
+}
+
 /* photos and files */
 .ec-image-link {
   display: block;
