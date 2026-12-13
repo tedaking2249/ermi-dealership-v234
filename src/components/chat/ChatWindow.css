@@ -563,3 +563,101 @@ html:has(.dealer-chat-page)::-webkit-scrollbar {
   display: none;
   width: 0;
 }
+
+/* chat-fit-v3: phone keyboard keeps the chat tall; desktop fits the window without page scrolling */
+html:has(.tg-page) *,
+html:has(.dealer-chat-page) * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+html:has(.tg-page) *::-webkit-scrollbar,
+html:has(.dealer-chat-page) *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+@media (max-width: 768px) {
+  html[data-chat-kb] .chat-window.tg-chat .tg-vehicle-banner,
+  html[data-chat-kb] .chat-window.tg-chat .tg-quick-replies {
+    display: none !important;
+  }
+}
+@media (min-width: 769px) {
+  html:has(.tg-page),
+  html:has(.dealer-chat-page),
+  html:has(.tg-page) body,
+  html:has(.dealer-chat-page) body {
+    height: 100%;
+    overflow: hidden;
+    scrollbar-width: none;
+  }
+  html:has(.tg-page) .site-layout,
+  html:has(.dealer-chat-page) .site-layout {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  html:has(.tg-page) .site-layout > *,
+  html:has(.dealer-chat-page) .site-layout > * {
+    flex-shrink: 0;
+  }
+  html:has(.tg-page) .site-main,
+  html:has(.dealer-chat-page) .site-main {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  html:has(.tg-page) .tg-page {
+    height: 100%;
+    min-height: 0;
+    flex: 1 1 0;
+  }
+  html:has(.tg-page) .tg-layout {
+    height: 100%;
+    min-height: 0;
+  }
+  html:has(.tg-page) .tg-list-panel,
+  html:has(.tg-page) .tg-chat-panel {
+    min-height: 0;
+    overflow: hidden;
+  }
+  html:has(.tg-page) .tg-chat-panel > .chat-window.tg-chat {
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+  html:has(.dealer-chat-page) .dealer-chat-page {
+    height: 100%;
+    min-height: 0;
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+  }
+  html:has(.dealer-chat-page) .dealer-chat-layout {
+    flex: 1 1 0;
+    min-height: 0;
+    align-items: stretch;
+  }
+  html:has(.dealer-chat-page) .dealer-chat-list {
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+  }
+  html:has(.dealer-chat-page) .dealer-chat-window {
+    min-height: 0;
+    height: 100%;
+  }
+  html:has(.dealer-chat-page) .dealer-chat-window .chat-window {
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+  .tg-chat-canvas {
+    min-height: 0;
+  }
+}

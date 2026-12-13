@@ -148,15 +148,26 @@ function ChatWindow({ conversationId, conversationLabel, onBack }) {
     root.style.overflow = 'hidden';
     window.scrollTo(0, 0);
 
+    let maxH = 0;
+    let lastW = window.innerWidth;
     const apply = () => {
       const bars = measureSiteBars();
       const vh = window.innerHeight;
-      const kb = vv ? Math.max(0, vh - (vv.offsetTop + vv.height)) : 0;
-      const keyboardOpen = kb > 120;
+      const visibleH = vv ? vv.height : vh;
+      // Works whether the keyboard only covers the page or shrinks it (Android)
+      if (window.innerWidth !== lastW) {
+        lastW = window.innerWidth;
+        maxH = 0;
+      }
+      if (maxH === 0) maxH = Math.max(vh, visibleH);
+      const keyboardOpen = maxH - visibleH > 120;
+      if (!keyboardOpen) maxH = Math.max(vh, visibleH);
+      const offTop = vv ? vv.offsetTop : 0;
+      const kbBottom = Math.max(0, vh - (offTop + visibleH));
       if (keyboardOpen) root.setAttribute('data-chat-kb', '');
       else root.removeAttribute('data-chat-kb');
-      root.style.setProperty('--chat-top', (keyboardOpen && vv ? vv.offsetTop : bars.top) + 'px');
-      root.style.setProperty('--chat-bottom', (keyboardOpen ? kb : bars.bottom) + 'px');
+      root.style.setProperty('--chat-top', (keyboardOpen ? offTop : bars.top) + 'px');
+      root.style.setProperty('--chat-bottom', (keyboardOpen ? kbBottom : bars.bottom) + 'px');
       const el = canvasRef.current;
       if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
     };
